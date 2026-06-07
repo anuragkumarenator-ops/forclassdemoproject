@@ -93,10 +93,17 @@ Tip: Keep service-role keys only on server environments — never in frontend en
 
   ![Project Explainer Image 2](Project%20Explainer%20Image%202.png)
 
-- Screenshots folder: `Screenshots/` (open locally)
-- GIF Demo (placeholder): `assets/demo.gif` — replace with your recorded demo.
+### App Screenshots
 
-![Demo GIF placeholder](Screenshots/demo.gif)
+![Login Page](Screenshots/GL%20Charge%20Classifier%20Login%20page.png)
+
+![New Entry](Screenshots/GL%20Charge%20Classifier%20New%20Entry.png)
+
+![Dashboard](Screenshots/GL%20Charge%20Classifier%20Dashboard.png)
+
+![Monthly Report](Screenshots/GL%20Charge%20Classifier%20Monthly%20Report.png)
+
+![Register](Screenshots/GL%20Charge%20classifier%20Register.png)
 
 ## Architecture Diagram
 
