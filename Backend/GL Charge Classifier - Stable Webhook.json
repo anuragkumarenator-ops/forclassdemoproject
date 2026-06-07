@@ -1,0 +1,89 @@
+{
+  "name": "GL Charge Classifier - Stable Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "Gl-classifier",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "496a20ea-7ebe-43be-ac15-0ee1656be2b6",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "gl-classifier-stable"
+    },
+    {
+      "parameters": {
+        "jsCode": "const webhookJson = $node[\"Webhook\"].json ?? {};\nconst request = webhookJson.body ?? webhookJson;\n\nfunction moneyNumber(value) {\n  const parsed = Number(value || 0);\n  return Number.isFinite(parsed) ? parsed : 0;\n}\n\nfunction classify() {\n  const chargeType = String(request.charge_type ?? \"\").toLowerCase();\n  const description = String(request.description ?? \"\").toLowerCase();\n  const amount = moneyNumber(request.amount);\n\n  let mapping = {\n    gl_head_code: \"GL-6099\",\n    gl_head_name: \"Other Trade Finance Charges\",\n    confidence: \"Medium\",\n  };\n\n  if (chargeType.includes(\"swift\") || description.includes(\"swift\") || description.includes(\"mt707\")) {\n    mapping = { gl_head_code: \"GL-6040\", gl_head_name: \"SWIFT and Message Charges\", confidence: \"High\" };\n  } else if (chargeType.includes(\"amendment\") || description.includes(\"amendment\") || description.includes(\"31d\") || description.includes(\"32b\") || description.includes(\"expiry\") || description.includes(\"shipment\")) {\n    mapping = { gl_head_code: \"GL-6020\", gl_head_name: \"LC Amendment Fee\", confidence: \"High\" };\n  } else if (chargeType.includes(\"issuance\") || description.includes(\"issuance\")) {\n    mapping = { gl_head_code: \"GL-6010\", gl_head_name: \"LC Issuance Commission\", confidence: \"High\" };\n  } else if (chargeType.includes(\"negotiation\") || description.includes(\"negotiation\")) {\n    mapping = { gl_head_code: \"GL-6030\", gl_head_name: \"LC Negotiation Charges\", confidence: \"High\" };\n  } else if (chargeType.includes(\"usance\") || description.includes(\"interest\")) {\n    mapping = { gl_head_code: \"GL-6050\", gl_head_name: \"Usance Interest\", confidence: \"High\" };\n  } else if (chargeType.includes(\"confirmation\") || description.includes(\"confirmation\")) {\n    mapping = { gl_head_code: \"GL-6060\", gl_head_name: \"Confirmation Charges\", confidence: \"High\" };\n  } else if (chargeType.includes(\"discrepancy\") || description.includes(\"discrepancy\")) {\n    mapping = { gl_head_code: \"GL-6070\", gl_head_name: \"Discrepancy Fee\", confidence: \"High\" };\n  } else if (chargeType.includes(\"document\") || description.includes(\"document\")) {\n    mapping = { gl_head_code: \"GL-6080\", gl_head_name: \"Document Handling Charges\", confidence: \"High\" };\n  } else if (chargeType.includes(\"reimbursement\") || description.includes(\"reimbursement\")) {\n    mapping = { gl_head_code: \"GL-6085\", gl_head_name: \"Reimbursement Charges\", confidence: \"High\" };\n  }\n\n  const gstRate = amount > 0 ? 18 : 0;\n  return {\n    ...mapping,\n    cost_centre: request.branch || \"Trade Finance\",\n    gst_applicable: amount > 0 ? \"Yes\" : \"No\",\n    gst_rate: gstRate ? \"18%\" : \"Nil\",\n    gst_amount: Number(((amount * gstRate) / 100).toFixed(2)),\n    reasoning: \"n8n returned a valid GL mapping using bank trade-finance classification rules.\",\n  };\n}\n\nreturn [{ json: classify() }];"
+      },
+      "id": "e449ef2e-a946-47b7-aefa-defa46b3c2f6",
+      "name": "Classify GL Charge",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3ae443b6-35eb-4475-9535-b2559f1699db",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Classify GL Charge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify GL Charge": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "36dae6ba-3a15-4dbe-8dd5-5851c25c0798",
+  "meta": {
+    "instanceId": "5e76c5bacc90ab32dd306d5bafc1d0283e71635fa21db2483fa0ebb57086f181"
+  },
+  "id": "biZGADEDIcgxzcH8",
+  "tags": []
+}
